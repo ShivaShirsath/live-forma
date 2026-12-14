@@ -4,6 +4,7 @@ import { MorphPicker } from '@shivashirsath/morphkit/react'
 import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
 import { startPlay } from './playView.js'
+import { STYLE_OPTIONS } from '../theme/style.js'
 import { SAMPLES, loadSample } from '../engine/samples.js'
 import { importFiles, exportAs, saveProjectFile, loadProject, download, IMPORT_EXTENSIONS } from '../engine/io.js'
 
@@ -13,7 +14,7 @@ const MODES = [
   ['render', 'Render', 'render', 'Render: path-traced, photo-real image'],
 ]
 
-export function TopBar({ theme }) {
+export function TopBar({ theme, ui }) {
   const ed = useEditor()
   const importRef = useRef(null)
   const openRef = useRef(null)
@@ -77,8 +78,9 @@ export function TopBar({ theme }) {
       </Button>
 
       <div className="theme">
-        <div data-tip="Interface material"><Tabs label="Interface style" value={['clay', '3d'].includes(theme.morph) ? theme.morph : null}
-          options={[['clay', 'Clay'], ['3d', '3D']]} onChange={(m) => theme.setMorph(m)} /></div>
+        <div data-tip="Interface style: Clay 3D blends clay and 3D"><Tabs label="Interface style"
+          value={STYLE_OPTIONS.some(([v]) => v === ui.value) ? ui.value : null}
+          options={STYLE_OPTIONS} onChange={(m) => ui.choose(m)} /></div>
         <Button sm icon onClick={() => theme.setScheme(theme.scheme === 'dark' ? 'light' : 'dark')} data-tip={theme.scheme === 'dark' ? 'Switch to light' : 'Switch to dark'} aria-label="Toggle light or dark">
           <Icon name={theme.scheme === 'dark' ? 'moon' : 'sun'} />
         </Button>
@@ -87,8 +89,12 @@ export function TopBar({ theme }) {
 
       <Dialog open={stylesOpen} onClose={() => setStylesOpen(false)}>
         <h2 className="mk-heading">Interface style</h2>
-        <p className="mk-muted">Forma ships with Clay and 3D; every morphkit material works.</p>
-        <MorphPicker value={theme} onChange={theme.set} />
+        <p className="mk-muted">Forma's own style is <b>Clay 3D</b>, a blend of Clay and 3D. Pick any morphkit material below to use it instead.</p>
+        <div className="dialog-actions dialog-actions--start">
+          <Button sm primary={ui.combined} onClick={() => ui.choose('clay3d')}>{ui.combined ? '✓ ' : ''}Use Clay 3D</Button>
+        </div>
+        <MorphPicker value={{ ...theme, morph: ui.combined ? null : theme.morph }}
+          onChange={(s) => { if (s.morph) ui.choose(s.morph); if (s.scheme) theme.setScheme(s.scheme) }} />
         <div className="dialog-actions"><Button onClick={() => setStylesOpen(false)}>Done</Button></div>
       </Dialog>
 

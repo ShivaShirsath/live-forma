@@ -10,10 +10,12 @@ import { AddPanel, Outliner, SculptPanel, RenderPanel, PlayPanel } from './ui/Si
 import { Properties } from './ui/Properties.jsx'
 import { ViewportOverlay } from './ui/ViewportOverlay.jsx'
 import { Tooltips } from './ui/Tooltips.jsx'
+import { useInterfaceStyle } from './theme/style.js'
 import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen } from './ui/playView.js'
 
 export default function App() {
   const theme = useMorph({ initial: { morph: 'clay', scheme: 'dark' }, storageKey: 'forma-theme' })
+  const ui = useInterfaceStyle(theme)
   const ed = useEditor()
   const viewport = useRef(null)
   const [ready, setReady] = useState(false)
@@ -88,8 +90,8 @@ export default function App() {
     : ed.mode === 'play' ? <PlayPanel /> : <Properties />
 
   return (
-    <div className="forma mk-app" {...theme.attrs} data-mode={ed.mode} data-immersive={playing && !showEditor ? '' : undefined}>
-      <TopBar theme={theme} />
+    <div className="forma mk-app" {...ui.attrs} data-mode={ed.mode} data-immersive={playing && !showEditor ? '' : undefined}>
+      <TopBar theme={theme} ui={ui} />
       <aside className="left mk-surface">
         <AddPanel />
         <Outliner />

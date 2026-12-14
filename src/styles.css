@@ -59,6 +59,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .menu-2line { display: grid; gap: 1px; }
 .menu-2line small { font-size: 11.5px; }
 .dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.dialog-actions--start { justify-content: flex-start; margin: 0 0 14px; }
 
 /* ---------- side panels ---------- */
 .left, .right {

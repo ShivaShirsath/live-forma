@@ -1,0 +1,131 @@
+/* Clay 3D: Forma's own interface style, Claymorphism and 3D in one.
+ *
+ * From clay: the warm pastel palette, the hand-pressed clay texture, very round corners and the soft
+ * inner highlight (up-left) and shade (down-right) that make every face look puffy.
+ * From 3D:   a solid extruded side under panels and buttons, buttons that travel down onto it when
+ *            pressed, tilt toward the pointer, and the perspective grid floor behind the app.
+ *
+ * Written like a morphkit morph (it only re-assigns --mk-* tokens), so every morphkit component and
+ * every Forma panel picks it up. Applied with data-morph="clay3d" (see App.jsx). */
+@layer mk.morphs {
+  [data-morph='clay3d'] {
+    /* the extruded side: a darker clay tone */
+    --side: light-dark(#cdbff6, #150f2e);
+    --side-2: light-dark(#bba8f0, #0e0a22);
+    --clay-hi: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.08));
+    --clay-lo: light-dark(rgb(124 92 255 / 0.15), rgb(0 0 0 / 0.32));
+
+    --mk-text: light-dark(#2b2250, #f1ecff);
+    --mk-text-2: light-dark(#6a5f9c, #b9b0de);
+    --mk-accent: light-dark(#7c5cff, #a993ff);
+    --mk-accent-2: light-dark(#ff7ab6, #ff9cc8);
+    --mk-divider: light-dark(rgb(124 92 255 / 0.13), rgb(255 255 255 / 0.08));
+    --mk-heading-weight: 850;
+    --mk-text-shadow: 0 1px 0 light-dark(rgb(255 255 255 / 0.55), rgb(0 0 0 / 0.45));
+
+    /* clay's pastel light pools over a 3D horizon glow, with the grid floor in perspective */
+    --mk-page:
+      radial-gradient(1200px 700px at 0% 0%, light-dark(#e9ddff, #2e2356) 0%, transparent 60%),
+      radial-gradient(900px 700px at 100% 10%, light-dark(#ffd9ec, #4a1f3c) 0%, transparent 55%),
+      radial-gradient(90% 40% at 50% 64%, light-dark(rgb(140 110 255 / 0.22), rgb(120 90 255 / 0.28)), transparent 70%),
+      linear-gradient(180deg, light-dark(#f1ecff, #1c1733) 0%, light-dark(#e6defc, #191338) 60%, light-dark(#ddd3fa, #120e2a) 100%);
+    --mk-page-fx:
+      linear-gradient(light-dark(rgb(124 92 255 / 0.22), rgb(169 147 255 / 0.28)) 1.5px, transparent 1.5px) 0 0 / 56px 56px,
+      linear-gradient(90deg, light-dark(rgb(124 92 255 / 0.22), rgb(169 147 255 / 0.28)) 1.5px, transparent 1.5px) 0 0 / 56px 56px;
+    --mk-page-fx-inset: 55% -60% -40% -60%;
+    --mk-page-fx-transform: perspective(520px) rotateX(64deg);
+    --mk-page-fx-mask: linear-gradient(180deg, transparent 0%, #000 35%, #000 100%);
+    --mk-page-fx-anim: mk-floor 6s linear infinite;
+    --mk-radius-l: 26px;
+    --mk-radius-m: 16px;
+
+    /* panels: thick clay slabs */
+    --mk-surface-bg: light-dark(#f4f0ff, #2b2549);
+    --mk-surface-texture: var(--mk-tex-clay);
+    --mk-surface-blend: soft-light, normal;
+    --mk-surface-border: 0 solid transparent;
+    --mk-surface-shadow:
+      0 1px 0 var(--side), 0 2px 0 var(--side), 0 3px 0 var(--side), 0 4px 0 var(--side),
+      0 5px 0 var(--side-2), 0 6px 0 var(--side-2), 0 7px 0 var(--side-2), 0 8px 0 var(--side-2),
+      0 22px 34px -10px light-dark(rgb(124 92 255 / 0.32), rgb(0 0 0 / 0.6)),
+      inset -8px -8px 18px var(--clay-lo),
+      inset 8px 8px 18px var(--clay-hi);
+    --mk-surface-radius: 26px;
+
+    --mk-card-bg: light-dark(#f7f4ff, #322b55);
+    --mk-card-border: 0 solid transparent;
+    --mk-card-shadow:
+      0 3px 0 var(--side),
+      0 9px 14px -6px light-dark(rgb(124 92 255 / 0.28), rgb(0 0 0 / 0.55)),
+      inset -3px -3px 6px var(--clay-lo),
+      inset 3px 3px 6px var(--clay-hi);
+
+    /* buttons and tiles: puffy clay keys standing on a 5px side; pressing pushes them down and squishes */
+    --mk-raised-bg: light-dark(#f3efff, #3a3263);
+    --mk-raised-border: 0 solid transparent;
+    --mk-raised-shadow:
+      0 5px 0 var(--side),
+      0 10px 16px -4px light-dark(rgb(124 92 255 / 0.3), rgb(0 0 0 / 0.55)),
+      inset -4px -4px 8px var(--clay-lo),
+      inset 4px 4px 8px var(--clay-hi);
+    --mk-raised-shadow-hover:
+      0 7px 0 var(--side),
+      0 16px 22px -6px light-dark(rgb(124 92 255 / 0.34), rgb(0 0 0 / 0.6)),
+      inset -4px -4px 8px var(--clay-lo),
+      inset 4px 4px 8px var(--clay-hi);
+    --mk-raised-shadow-active:
+      0 1px 0 var(--side),
+      inset 4px 4px 10px light-dark(rgb(124 92 255 / 0.26), rgb(0 0 0 / 0.42)),
+      inset -3px -3px 8px var(--clay-hi);
+    --mk-raised-transform-hover: translateY(-2px);
+    --mk-raised-transform-active: translateY(4px) scale(0.98, 0.96);
+    --mk-raised-ease: var(--mk-ease-spring);
+    --mk-raised-radius: 16px;
+    --mk-tilt: 12deg;
+
+    --mk-primary-bg: linear-gradient(160deg, light-dark(#a08aff, #b6a3ff), light-dark(#6a45ff, #7c5cff));
+    --mk-primary-shadow:
+      0 5px 0 light-dark(#4b2fd0, #3f2c9e),
+      0 12px 18px -4px light-dark(rgb(106 69 255 / 0.45), rgb(0 0 0 / 0.6)),
+      inset 4px 4px 8px rgb(255 255 255 / 0.32),
+      inset -4px -4px 8px rgb(60 20 160 / 0.32);
+    --mk-primary-shadow-hover:
+      0 7px 0 light-dark(#4b2fd0, #3f2c9e),
+      0 18px 24px -6px light-dark(rgb(106 69 255 / 0.5), rgb(0 0 0 / 0.62)),
+      inset 4px 4px 8px rgb(255 255 255 / 0.32),
+      inset -4px -4px 8px rgb(60 20 160 / 0.32);
+    --mk-primary-shadow-active:
+      0 1px 0 light-dark(#4b2fd0, #3f2c9e),
+      inset 5px 5px 12px rgb(40 10 140 / 0.45),
+      inset -3px -3px 8px rgb(255 255 255 / 0.22);
+    --mk-primary-text-shadow: 0 1px 0 rgb(0 0 0 / 0.22);
+
+    /* fields: pressed into the clay, with the 3D top lip */
+    --mk-inset-bg: light-dark(rgb(238 232 255 / 0.95), rgb(26 21 49 / 0.92));
+    --mk-inset-border: 0 solid transparent;
+    --mk-inset-shadow:
+      inset 0 3px 0 light-dark(rgb(124 92 255 / 0.1), rgb(0 0 0 / 0.3)),
+      inset 4px 4px 10px light-dark(rgb(124 92 255 / 0.18), rgb(0 0 0 / 0.45)),
+      inset -4px -4px 10px light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.05));
+    --mk-inset-radius: 14px;
+
+    --mk-toggle-on: linear-gradient(160deg, #9d82ff, #6a45ff);
+    --mk-toggle-on-shadow: inset 0 3px 0 rgb(40 10 140 / 0.25), inset 3px 3px 6px rgb(40 10 140 / 0.3);
+    --mk-toggle-knob: light-dark(linear-gradient(180deg, #fff, #efe9ff), linear-gradient(180deg, #f6f2ff, #dcd2ff));
+    --mk-toggle-knob-shadow: 0 3px 0 light-dark(#bba8f0, #6a58b8), 0 4px 6px rgb(40 10 140 / 0.3);
+  }
+}
+
+@layer mk.effects {
+  /* 3D's pointer tilt (interact() sets --mk-lx/--mk-ly on hovered elements; App turns it on) */
+  [data-morph='clay3d'] :is(.mk-btn, .mk-tile, .mk-chip, .add-tile):hover {
+    transform: perspective(700px)
+      rotateX(calc((var(--mk-ly, 0.5) - 0.5) * -1 * var(--mk-tilt)))
+      rotateY(calc((var(--mk-lx, 0.5) - 0.5) * var(--mk-tilt)))
+      translateY(-2px);
+    transition-duration: 0.12s;
+  }
+  [data-morph='clay3d'] :is(.mk-btn, .mk-tile, .mk-chip, .add-tile):active {
+    transform: translateY(4px) scale(0.98, 0.96);
+  }
+}

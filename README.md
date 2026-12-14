@@ -29,6 +29,13 @@ fall back to WebGL 2 with real-time rendering.
 - **Export**: GLB (scene or selection), OBJ, STL (3D printing), USDZ (AR), PNG renders.
 - **Projects**: `.forma` files (File → Save/Open) plus automatic local autosave.
 
+## Interface style
+
+The default style is **Clay 3D** ([src/theme/clay3d.css](src/theme/clay3d.css)), a blend of morphkit's Clay and 3D
+morphs: clay's pastel palette, texture and puffy inner light on top of 3D's extruded sides, press-down buttons,
+pointer tilt and perspective grid floor. The top bar switches between Clay 3D, Clay and 3D; the palette button
+offers every other morphkit material.
+
 ## Samples
 
 File → Samples: *Blank*, *Clay sculpt*, *Roll-a-ball game* (press Play, WASD + Space), *Racing game: Forma GP*, *Car studio* (switch to Render), *Material study*.

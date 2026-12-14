@@ -225,6 +225,20 @@ const tests = {
     console.log('  stopped:', await page.evaluate(() => JSON.stringify({ mode: forma.mode, immersive: document.querySelector('.forma').hasAttribute('data-immersive'), fullscreen: !!document.fullscreenElement })))
     await page.close()
   },
+  async clay3d() {
+    const page = await open('sample=racing')
+    console.log('  style:', await page.evaluate(() => document.querySelector('.forma').dataset.morph))
+    await page.evaluate(() => forma.select(forma.scene.getObjectByName('Player Car')))
+    await sleep(500)
+    await page.hover('.add-grid .add-tile:nth-child(3)')
+    await sleep(500)
+    await page.screenshot({ path: 'shots/clay3d-dark.png' })
+    await page.click('button[aria-label="Toggle light or dark"]')
+    await sleep(600)
+    await page.screenshot({ path: 'shots/clay3d-light.png' })
+    await page.click('button[aria-label="Toggle light or dark"]')
+    await page.close()
+  },
   async materials() {
     const page = await open('sample=materials')
     await page.evaluate(() => forma.setMode('render'))

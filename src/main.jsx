@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import '@shivashirsath/morphkit/css'
+import './theme/clay3d.css'
 import './styles.css'
 import App from './App.jsx'
 
