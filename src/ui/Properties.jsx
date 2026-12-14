@@ -32,17 +32,17 @@ export function Properties() {
   return (
     <div className="props">
       <div className="props__head">
-        <span className="props__icon"><Icon name={iconFor(o)} size={18} /></span>
+        <span className="props__icon" data-tip={typeLabel(o)} aria-hidden="true"><Icon name={iconFor(o)} size={18} /></span>
         <Input key={o.uuid} defaultValue={o.name} aria-label="Name"
           onBlur={(e) => e.target.value !== o.name && ed.set(o, 'name', e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       </div>
       <div className="props__actions">
-        <Button sm onClick={() => ed.focus()} title="Frame (F)"><Icon name="frame" /> Frame</Button>
-        <Button sm onClick={() => ed.duplicate()} title="Duplicate (Ctrl+D)"><Icon name="copy" /> Duplicate</Button>
-        <Button sm onClick={() => ed.remove()} title="Delete (X)"><Icon name="trash" /> Delete</Button>
+        <Button sm icon onClick={() => ed.focus()} data-tip="Frame: zoom the view to it (F)" aria-label="Frame"><Icon name="frame" /></Button>
+        <Button sm icon onClick={() => ed.duplicate()} data-tip="Duplicate (Ctrl+D)" aria-label="Duplicate"><Icon name="copy" /></Button>
+        <Button sm icon onClick={() => ed.remove()} data-tip="Delete (X)" aria-label="Delete"><Icon name="trash" /></Button>
+        <span className="props__info mk-muted">{typeLabel(o)} · {describe(o)}</span>
       </div>
-      <p className="props__info mk-muted">{typeLabel(o)} · {describe(o)}</p>
 
       <Section title="Transform">
         <Vec3 label="Location" value={o.position.toArray()} onChange={(v) => ed.set(o, 'position', new THREE.Vector3(...v))} />

@@ -67,7 +67,11 @@ export function Color({ label, value, onChange }) {
   return (
     <div className="row">
       <span className="row__label">{label}</span>
-      <Input color type="color" value={value} onChange={(e) => onChange(e.target.value)} />
+      <label className="mk-input swatch" data-tip="Click to pick a colour">
+        <span className="swatch__chip" style={{ background: value }} />
+        <span className="swatch__hex">{String(value).toUpperCase()}</span>
+        <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+      </label>
     </div>
   )
 }
