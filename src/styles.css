@@ -214,12 +214,20 @@ button.tree__tag:hover { opacity: 1; color: var(--mk-accent); background: color-
   color: #fff; font-size: 15px; font-weight: 600; pointer-events: none;
 }
 
-.statusbar {
-  grid-area: status;
-  display: flex; align-items: center; gap: 16px;
-  padding: 0 6px; font-size: 11.5px; white-space: nowrap; overflow: hidden;
+/* ---------- play: the game takes the whole window ---------- */
+.forma[data-immersive] { grid-template: 'view' 1fr / 1fr; gap: 0; padding: 0; }
+.forma[data-immersive] > :is(.topbar, .left, .right, .statusbar) { display: none; }
+.forma[data-immersive] .viewport { border-radius: 0; outline: 0; }
+.play-bar {
+  position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 4;
+  display: flex; align-items: center; gap: 4px; padding: 5px !important; border-radius: 999px !important;
+  opacity: .5; transition: opacity .2s;
 }
-.statusbar__msg { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.play-bar:hover, .play-bar:focus-within { opacity: 1; }
+.play-bar .vp-btn { border-radius: 999px; }
+.play-bar__stop { display: inline-flex !important; gap: 6px; padding: 0 14px 0 12px !important; font-weight: 700; }
+.game-hud__slot--bottom { bottom: 72px !important; }
+
 /* ---------- tooltips (ui/Tooltips.jsx) ---------- */
 .tooltip {
   position: fixed; z-index: 1000; translate: -50% -100%;
@@ -231,6 +239,12 @@ button.tree__tag:hover { opacity: 1; color: var(--mk-accent); background: color-
 .tooltip--below { translate: -50% 0; }
 @keyframes tooltip-in { from { opacity: 0; } }
 
+.statusbar {
+  grid-area: status;
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 6px; font-size: 11.5px; white-space: nowrap; overflow: hidden;
+}
+.statusbar__msg { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 1180px) {
   .forma { --left: 200px; --right: 280px; }

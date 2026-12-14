@@ -3,7 +3,7 @@ import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
 import { BRUSHES } from '../engine/Sculptor.js'
 
-export function ViewportOverlay() {
+export function ViewportOverlay({ immersive, onToggleEditor, fullscreen, onToggleFullscreen }) {
   const ed = useEditor()
   return (
     <>
@@ -33,6 +33,21 @@ export function ViewportOverlay() {
         <div className="vp-badge mk-surface">{ed.pathRender.samples} spp</div>
       )}
       {ed.mode === 'play' && <GameHud player={ed.player} />}
+      {ed.mode === 'play' && (
+        <div className="play-bar mk-surface" role="toolbar" aria-label="Game">
+          <button className="vp-btn play-bar__stop" onClick={() => ed.setMode('model')} data-tip="Stop and return to the editor (Esc)" aria-label="Stop">
+            <Icon name="stop" size={16} /> <span>Stop</span>
+          </button>
+          <button className={`vp-btn${fullscreen ? ' is-active' : ''}`} onClick={onToggleFullscreen}
+            data-tip={fullscreen ? 'Leave fullscreen' : 'Fullscreen'} aria-label={fullscreen ? 'Leave fullscreen' : 'Fullscreen'}>
+            <Icon name={fullscreen ? 'shrink' : 'fullscreen'} size={16} />
+          </button>
+          <button className={`vp-btn${immersive ? '' : ' is-active'}`} onClick={onToggleEditor}
+            data-tip={immersive ? 'Show the editor panels' : 'Hide the editor panels'} aria-label="Toggle editor panels">
+            <Icon name="panels" size={16} />
+          </button>
+        </div>
+      )}
     </>
   )
 }

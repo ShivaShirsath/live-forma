@@ -3,6 +3,7 @@ import { Button, Menu, MenuItem, Dialog, Tabs } from '@shivashirsath/morphkit/re
 import { MorphPicker } from '@shivashirsath/morphkit/react'
 import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
+import { startPlay } from './playView.js'
 import { SAMPLES, loadSample } from '../engine/samples.js'
 import { importFiles, exportAs, saveProjectFile, loadProject, download, IMPORT_EXTENSIONS } from '../engine/io.js'
 
@@ -70,7 +71,8 @@ export function TopBar({ theme }) {
           </button>
         ))}
       </div>
-      <Button sm primary={ed.mode !== 'play'} className="play-btn" onClick={run(() => ed.setMode(ed.mode === 'play' ? 'model' : 'play'))}>
+      <Button sm primary={ed.mode !== 'play'} className="play-btn" onClick={ed.mode === 'play' ? run(() => ed.setMode('model')) : () => startPlay(ed).catch((err) => ed.setStatus(`⚠ ${err.message}`))}
+        data-tip={ed.mode === 'play' ? 'Stop and return to the editor (Esc)' : 'Play the scene full screen: physics and scripts run'}>
         <Icon name={ed.mode === 'play' ? 'stop' : 'play'} /> {ed.mode === 'play' ? 'Stop' : 'Play'}
       </Button>
 

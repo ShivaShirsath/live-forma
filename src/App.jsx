@@ -10,6 +10,7 @@ import { AddPanel, Outliner, SculptPanel, RenderPanel, PlayPanel } from './ui/Si
 import { Properties } from './ui/Properties.jsx'
 import { ViewportOverlay } from './ui/ViewportOverlay.jsx'
 import { Tooltips } from './ui/Tooltips.jsx'
+import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen } from './ui/playView.js'
 
 export default function App() {
   const theme = useMorph({ initial: { morph: 'clay', scheme: 'dark' }, storageKey: 'forma-theme' })
@@ -18,6 +19,26 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(null)
   const [dragging, setDragging] = useState(false)
+  const [showEditor, setShowEditor] = useState(false) // while playing: editor panels hidden unless asked for
+  const [fullscreen, setFullscreen] = useState(false)
+  const playing = ed.mode === 'play'
+
+  useEffect(() => {
+    const sync = () => setFullscreen(isFullscreen())
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  // Leaving play leaves fullscreen too. Wait a moment: a game restart passes through the editor for one frame.
+  useEffect(() => {
+    if (playing) return
+    setShowEditor(false)
+    const t = setTimeout(() => editor.mode !== 'play' && exitFullscreen(), 250)
+    return () => clearTimeout(t)
+  }, [playing])
+  const toggleFullscreen = () => {
+    setWantsFullscreen(!fullscreen)
+    fullscreen ? exitFullscreen() : enterFullscreen()
+  }
 
   useEffect(() => {
     if (editor.mounted) return
@@ -67,7 +88,7 @@ export default function App() {
     : ed.mode === 'play' ? <PlayPanel /> : <Properties />
 
   return (
-    <div className="forma mk-app" {...theme.attrs} data-mode={ed.mode}>
+    <div className="forma mk-app" {...theme.attrs} data-mode={ed.mode} data-immersive={playing && !showEditor ? '' : undefined}>
       <TopBar theme={theme} />
       <aside className="left mk-surface">
         <AddPanel />
@@ -77,7 +98,8 @@ export default function App() {
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
         onDrop={onDrop}>
-        {ready && <ViewportOverlay />}
+        {ready && <ViewportOverlay immersive={!showEditor} onToggleEditor={() => setShowEditor(!showEditor)}
+          fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />}
         {!ready && !error && <div className="boot"><Spinner /> Starting renderer…</div>}
         {error && <div className="boot boot--error">Could not start the 3D renderer: {error.message}</div>}
         {dragging && <div className="drop-hint">Drop models or scans: glTF, OBJ, FBX, STL, PLY, USDZ, splats…</div>}
@@ -93,7 +115,7 @@ export default function App() {
           {ed.mode === 'play' && 'Esc stops the game'}
         </span>
       </footer>
+      <Tooltips />
     </div>
   )
 }
-      <Tooltips />
