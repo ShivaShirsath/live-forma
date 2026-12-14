@@ -64,7 +64,8 @@ export async function buildRacingScene(ed) {
 
   // ---- barriers: exact-mesh static colliders so you can bounce off them ----
   const barriers = barrierMesh(frames)
-  barriers.userData.physics = { type: 'static', shape: 'mesh', friction: 0.3, restitution: 0.25 }
+  // smooth painted concrete: cars scrape along it instead of bouncing off or snagging
+  barriers.userData.physics = { type: 'static', shape: 'mesh', friction: 0.02, restitution: 0 }
   ed.scene.add(barriers)
 
   ed.scene.add(gantry(frames), grandstand(), trees(frames))

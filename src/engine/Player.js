@@ -221,8 +221,10 @@ export class Player {
         if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i))
         else for (let i = 0; i < pos.count; i++) idx.push(base + i)
       }
+      // FIX_INTERNAL_EDGES: contacts use the neighbouring triangles' normals, so things slide smoothly
+      // along a mesh instead of catching on the seams between its triangles (it also merges duplicate vertices).
       d = shape === 'hull' ? RAPIER.ColliderDesc.convexHull(new Float32Array(pts))
-        : RAPIER.ColliderDesc.trimesh(new Float32Array(pts), new Uint32Array(idx))
+        : RAPIER.ColliderDesc.trimesh(new Float32Array(pts), new Uint32Array(idx), RAPIER.TriMeshFlags?.FIX_INTERNAL_EDGES)
       return d
     } else d = RAPIER.ColliderDesc.cuboid(Math.max(size.x / 2, 0.005), Math.max(size.y / 2, 0.005), Math.max(size.z / 2, 0.005))
     return d.setTranslation(c.x, c.y, c.z)

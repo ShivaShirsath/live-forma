@@ -46,10 +46,14 @@ function start(api) {
       .setCcdEnabled(true)
       .setAngularDamping(0.9)
       .setLinearDamping(0.02),
-    R.ColliderDesc.cuboid(0.92, 0.3, 2.15)
+    // Rounded box: slides along walls and other cars instead of catching on its sharp corners.
+    // Almost no friction or bounce on the bodywork: scraping a wall costs a little speed, not a spin.
+    R.ColliderDesc.roundCuboid(0.84, 0.22, 2.07, 0.08)
       .setTranslation(0, 0.66, 0)
-      .setFriction(0.15)
-      .setRestitution(0.15)
+      .setFriction(0.02)
+      .setRestitution(0)
+      .setFrictionCombineRule(R.CoefficientCombineRule.Min)
+      .setRestitutionCombineRule(R.CoefficientCombineRule.Min)
       .setMassProperties(MASS, { x: 0, y: 0.32, z: 0.05 }, { x: 2200, y: 2400, z: 480 }, { w: 1, x: 0, y: 0, z: 0 }),
   )
 
