@@ -239,6 +239,129 @@ const tests = {
     await page.click('button[aria-label="Toggle light or dark"]')
     await page.close()
   },
+  // Physics check: glancing hits on the barrier, and a side hit on a rival.
+  async crash() {
+    const page = await open('sample=racing')
+    await page.evaluate(() => forma.setMode('play'))
+    await page.waitForFunction(() => forma.player.state?.race?.phase === 'grid' && forma.player.bodies.size > 4, { timeout: 30000 })
+    // Side hit on the grid: drive into the parked Rival Silver sideways at 18 km/h.
+    const side = await page.evaluate(async () => {
+      const P = forma.player, me = forma.scene.getObjectByName('Player Car'), b = P.bodies.get(me)
+      const rival = forma.scene.getObjectByName('Rival Silver'), rb = P.bodies.get(rival), tr = P.state.track
+      const rl = tr.locate(rival.position)
+      const toward = rl.lateral > 0 ? 1 : -1 // we come from the centre side
+      const pose = tr.pose(rl.s, rl.lateral - toward * 2.05) // 0.2 m of air between the two cars
+      const n = { x: pose.tangent.z, z: -pose.tangent.x } // +lateral
+      const rideY = b.translation().y
+      b.setTranslation({ x: pose.position.x, y: rideY, z: pose.position.z }, true)
+      b.setRotation({ x: 0, y: Math.sin(pose.yaw / 2), z: 0, w: Math.cos(pose.yaw / 2) }, true)
+      b.setLinvel({ x: n.x * 8 * toward, y: 0, z: n.z * 8 * toward }, true) // 29 km/h sideways
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      const r0 = rb.translation()
+      let maxY = 0
+      for (let t = 0; t < 1200; t += 40) {
+        await new Promise((res) => setTimeout(res, 40))
+        maxY = Math.max(maxY, b.translation().y - rideY)
+      }
+      const r1 = rb.translation(), m1 = b.translation(), mv = b.linvel()
+      return {
+        rivalBodyType: rb.bodyType(), // 0 dynamic, 1 fixed, 2/3 kinematic
+        rivalPushed: Math.hypot(r1.x - r0.x, r1.z - r0.z).toFixed(2) + ' m',
+        myMaxLift: maxY.toFixed(2) + ' m',
+        mySpeedAfter: (Math.hypot(mv.x, mv.z) * 3.6).toFixed(1) + ' km/h',
+      }
+    })
+    console.log('  side hit on rival', JSON.stringify(side))
+    await page.waitForFunction(() => forma.player.state.race.phase === 'racing', { timeout: 30000 })
+
+    // Wall hits at 100 km/h on the back straight, far from the rivals.
+    const wall = async (deg) => page.evaluate(async (deg) => {
+      const P = forma.player, car = forma.scene.getObjectByName('Player Car'), b = P.bodies.get(car), tr = P.state.track
+      // a stretch that is straight for its whole length, well ahead of the rivals (who are just off the grid)
+      let best = 0, bestS = 0
+      for (let s = tr.length * 0.2; s < tr.length * 0.55; s += 5) {
+        let min = Infinity
+        for (let d = -20; d <= 70; d += 5) min = Math.min(min, tr.cornerSpeed[tr.pose(s + d).index])
+        if (min > best) { best = min; bestS = s }
+      }
+      const pose = tr.pose(bestS, 0), t = pose.tangent, n = { x: t.z, z: -t.x } // n: +lateral
+      const a = (deg * Math.PI) / 180, v = 27.8
+      const rideY = 0.01
+      const dir = { x: t.x * Math.cos(a) + n.x * Math.sin(a), z: t.z * Math.cos(a) + n.z * Math.sin(a) }
+      const yaw = Math.atan2(dir.x, dir.z)
+      b.setTranslation({ x: pose.position.x, y: rideY + 0.05, z: pose.position.z }, true)
+      b.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true)
+      b.setLinvel({ x: dir.x * v, y: 0, z: dir.z * v }, true)
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      P.keys.add('KeyW')
+      const log = []
+      let hint = pose.index
+      for (let ms = 0; ms < 2400; ms += 40) {
+        await new Promise((r) => setTimeout(r, 40))
+        const p = b.translation(), lv = b.linvel(), q = b.rotation()
+        const L = tr.locate(p, hint); hint = L.i
+        const tt = L.tangent, nn = { x: tt.z, z: -tt.x }
+        const h = 2 * Math.atan2(q.y, q.w), th = Math.atan2(tt.x, tt.z)
+        log.push({ lat: L.lateral, y: p.y, along: lv.x * tt.x + lv.z * tt.z, normal: lv.x * nn.x + lv.z * nn.z,
+          heading: Math.round((Math.atan2(Math.sin(h - th), Math.cos(h - th)) * 180) / Math.PI) })
+      }
+      P.keys.delete('KeyW')
+      // contact = the car's centre within a car's half-width of either wall (inner faces at ±11.5 m)
+      const hit = log.findIndex((s) => Math.abs(s.lat) > 9.6)
+      if (hit < 1) return { deg, hit: false, maxLat: Math.max(...log.map((s) => Math.abs(s.lat))).toFixed(1) }
+      const side = Math.sign(log[hit].lat) // which wall
+      const into = (s) => s.normal * side // + = moving into that wall
+      const before = log[hit - 1], after = log.slice(hit, hit + 15)
+      return {
+        deg,
+        impactAngle: Math.round((Math.atan2(into(before), Math.abs(before.along)) * 180) / Math.PI) + '°',
+        speedBefore: Math.round(Math.hypot(before.along, before.normal) * 3.6),
+        alongAfter: Math.round(Math.abs(after.at(-1).along) * 3.6),
+        bounceOffWall: Math.max(0, Math.round(-Math.min(...after.map(into)) * 3.6)) + ' km/h',
+        noseIntoWallAfter: after.at(-1).heading * side + '°',
+        maxLift: Math.max(0, Math.max(...after.map((s) => s.y)) - 0.06).toFixed(2) + ' m',
+      }
+    }, deg)
+    for (const d of [15, 25, 45]) console.log('  wall', JSON.stringify(await wall(d)))
+    await page.close()
+  },
+  // The three AI cars race on their own (you stay on the grid): laps, speed, offs.
+  async airace() {
+    const page = await open('sample=racing')
+    await page.evaluate(() => forma.setMode('play'))
+    await page.waitForFunction(() => forma.player.state?.race?.phase === 'racing', { timeout: 30000 })
+    // sample every 250 ms in the page: the widest line each car took since the last report
+    await page.evaluate(() => {
+      window.__wide = {}
+      setInterval(() => {
+        const tr = forma.player.state.track
+        for (const n of ['Rival Blue', 'Rival Yellow', 'Rival Silver']) {
+          const L = tr.locate(forma.scene.getObjectByName(n).position), l = Math.abs(L.lateral)
+          window.__wide[n] = Math.max(window.__wide[n] ?? 0, l)
+          const x = forma.player.state.race.racers[n]
+          if (l > 7 && !(window.__wideLog ??= []).some((e) => e.n === n && Math.abs(e.t - forma.player.state.race.time) < 3))
+            window.__wideLog.push({ n: n.split(' ')[1], t: +forma.player.state.race.time.toFixed(1), s: Math.round(L.s), lat: +L.lateral.toFixed(1), kmh: Math.round(x.speed * 3.6), corner: Math.round(tr.cornerSpeed[L.i] * 3.6),
+              near: Object.values(forma.player.state.race.racers).filter((o) => o.name !== n && Math.abs(o.progress - x.progress) < 12).map((o) => o.name.split(' ').pop() + '@' + Math.round(o.progress - x.progress) + 'm/' + o.lateral.toFixed(1)).join(',') })
+        }
+      }, 250)
+    })
+    const t0 = Date.now()
+    while (Date.now() - t0 < +(process.env.SECS ?? 120) * 1000) {
+      await sleep(+(process.env.EVERY ?? 10000))
+      console.log('  ' + await page.evaluate(() => {
+        const r = forma.player.state.race
+        return `t=${r.time.toFixed(0)}s ` + ['Rival Blue', 'Rival Yellow', 'Rival Silver'].map((n) => {
+          const x = r.racers[n]
+          const w = (window.__wide[n] ?? 0).toFixed(1)
+          window.__wide[n] = 0
+          return `${n.split(' ')[1]}: lap ${x.maxLap + 1} widest ${w}m resets ${x.resets} laps[${x.lapTimes.map((t) => t.toFixed(1))}]`
+        }).join(' | ')
+      }))
+      if (await page.evaluate(() => ['Rival Blue', 'Rival Yellow', 'Rival Silver'].every((n) => forma.player.state.race.racers[n].finished))) break
+    }
+    console.log('  wide moments:', await page.evaluate(() => JSON.stringify(window.__wideLog ?? [])))
+    await page.close()
+  },
   async materials() {
     const page = await open('sample=materials')
     await page.evaluate(() => forma.setMode('render'))

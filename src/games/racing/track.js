@@ -77,7 +77,6 @@ export async function buildRacingScene(ed) {
     const car = makeCar(model, r.color, r.name)
     placeOnGrid(car, curve, length, grid[i], i % 2 ? -3.2 : 3.2)
     car.userData.ai = { skill: r.skill, color: '#' + r.color.toString(16).padStart(6, '0') }
-    car.userData.physics = { type: 'kinematic', shape: 'box', friction: 0.4, restitution: 0.2 }
     car.userData.script = rivalCarScript
     car.userData.scriptSource = 'src/games/racing/rival-car.script.js'
     ed.scene.add(car)
