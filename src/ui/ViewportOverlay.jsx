@@ -10,23 +10,23 @@ export function ViewportOverlay() {
       {ed.mode === 'model' && (
         <div className="vp-tools mk-surface">
           {[['translate', 'move', 'Move (G)'], ['rotate', 'rotate', 'Rotate (R)'], ['scale', 'scale', 'Scale (S)']].map(([t, icon, tip]) => (
-            <button key={t} className={`vp-btn${ed.tool === t ? ' is-active' : ''}`} onClick={() => ed.setTool(t)} title={tip} aria-label={tip}>
+            <button key={t} className={`vp-btn${ed.tool === t ? ' is-active' : ''}`} onClick={() => ed.setTool(t)} data-tip={tip} aria-label={tip}>
               <Icon name={icon} size={18} />
             </button>
           ))}
           <span className="vp-sep" />
-          <button className="vp-btn" onClick={() => ed.focus()} title="Frame selection (F)" aria-label="Frame"><Icon name="frame" size={18} /></button>
-          <button className={`vp-btn${ed.view.grid ? ' is-active' : ''}`} onClick={() => ed.applyView({ grid: !ed.view.grid })} title="Grid" aria-label="Grid"><Icon name="grid" size={18} /></button>
+          <button className="vp-btn" onClick={() => ed.focus()} data-tip="Frame selection (F)" aria-label="Frame"><Icon name="frame" size={18} /></button>
+          <button className={`vp-btn${ed.view.grid ? ' is-active' : ''}`} onClick={() => ed.applyView({ grid: !ed.view.grid })} data-tip="Grid" aria-label="Grid"><Icon name="grid" size={18} /></button>
         </div>
       )}
       {ed.mode === 'sculpt' && (
         <div className="vp-tools mk-surface">
           {Object.entries(BRUSHES).map(([k, b]) => (
             <button key={k} className={`vp-btn vp-btn--text${ed.sculptor.settings.brush === k ? ' is-active' : ''}`}
-              onClick={() => ed.sculptor.set({ brush: k })} title={`${b.hint} (${b.key})`}>{b.label}</button>
+              onClick={() => ed.sculptor.set({ brush: k })} data-tip={`${b.hint} (${b.key})`}>{b.label}</button>
           ))}
           <span className="vp-sep" />
-          <button className={`vp-btn${ed.sculptor.settings.symmetry ? ' is-active' : ''}`} onClick={() => ed.sculptor.set({ symmetry: !ed.sculptor.settings.symmetry })} title="Mirror X" aria-label="Mirror X"><Icon name="sym" size={18} /></button>
+          <button className={`vp-btn${ed.sculptor.settings.symmetry ? ' is-active' : ''}`} onClick={() => ed.sculptor.set({ symmetry: !ed.sculptor.settings.symmetry })} data-tip="Mirror X" aria-label="Mirror X"><Icon name="sym" size={18} /></button>
         </div>
       )}
       {ed.mode === 'render' && ed.pathRender.supported && (

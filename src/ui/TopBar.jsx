@@ -7,9 +7,9 @@ import { SAMPLES, loadSample } from '../engine/samples.js'
 import { importFiles, exportAs, saveProjectFile, loadProject, download, IMPORT_EXTENSIONS } from '../engine/io.js'
 
 const MODES = [
-  ['model', 'Model', 'model'],
-  ['sculpt', 'Sculpt', 'sculpt'],
-  ['render', 'Render', 'render'],
+  ['model', 'Model', 'model', 'Model: add, move and edit objects'],
+  ['sculpt', 'Sculpt', 'sculpt', 'Sculpt: shape the selected mesh like clay'],
+  ['render', 'Render', 'render', 'Render: path-traced, photo-real image'],
 ]
 
 export function TopBar({ theme }) {
@@ -36,7 +36,7 @@ export function TopBar({ theme }) {
       </div>
 
       <nav className="menus">
-        <Button sm popoverTarget="menu-file" style={{ anchorName: '--menu-file' }}>File</Button>
+        <Button sm popoverTarget="menu-file" style={{ anchorName: '--menu-file' }} data-tip="Import, open, save and export">File</Button>
         <Menu id="menu-file" className="dropdown" style={{ positionAnchor: '--menu-file' }}>
           <MenuItem onClick={run(() => importRef.current.click())}><Icon name="import" /> Import model / scan…</MenuItem>
           <MenuItem onClick={run(() => openRef.current.click())}><Icon name="folder" /> Open project…</MenuItem>
@@ -50,7 +50,7 @@ export function TopBar({ theme }) {
           <MenuItem onClick={run(async () => download(await ed.capture(), 'forma-view.png'))}><Icon name="image" /> Save view as PNG</MenuItem>
         </Menu>
 
-        <Button sm popoverTarget="menu-samples" style={{ anchorName: '--menu-samples' }}>Samples</Button>
+        <Button sm popoverTarget="menu-samples" style={{ anchorName: '--menu-samples' }} data-tip="Open a ready-made scene or game">Samples</Button>
         <Menu id="menu-samples" className="dropdown" style={{ positionAnchor: '--menu-samples' }}>
           {Object.entries(SAMPLES).map(([k, s]) => (
             <MenuItem key={k} onClick={run(() => loadSample(ed, k))}>
@@ -59,13 +59,13 @@ export function TopBar({ theme }) {
           ))}
         </Menu>
 
-        <Button sm icon onClick={() => ed.history.undo()} disabled={!ed.history.undos.length} title="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></Button>
-        <Button sm icon onClick={() => ed.history.redo()} disabled={!ed.history.redos.length} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></Button>
+        <Button sm icon onClick={() => ed.history.undo()} disabled={!ed.history.undos.length} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></Button>
+        <Button sm icon onClick={() => ed.history.redo()} disabled={!ed.history.redos.length} data-tip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></Button>
       </nav>
 
       <div className="modes mk-tabs" role="group" aria-label="Mode">
-        {MODES.map(([m, label, icon]) => (
-          <button key={m} type="button" className="mk-tab" aria-pressed={ed.mode === m} disabled={ed.mode === 'play'} onClick={run(() => ed.setMode(m))}>
+        {MODES.map(([m, label, icon, tip]) => (
+          <button key={m} type="button" className="mk-tab" aria-pressed={ed.mode === m} disabled={ed.mode === 'play'} data-tip={tip} onClick={run(() => ed.setMode(m))}>
             <Icon name={icon} /> {label}
           </button>
         ))}
@@ -75,12 +75,12 @@ export function TopBar({ theme }) {
       </Button>
 
       <div className="theme">
-        <Tabs label="Interface style" value={['clay', '3d'].includes(theme.morph) ? theme.morph : null}
-          options={[['clay', 'Clay'], ['3d', '3D']]} onChange={(m) => theme.setMorph(m)} />
-        <Button sm icon onClick={() => theme.setScheme(theme.scheme === 'dark' ? 'light' : 'dark')} title="Light / dark" aria-label="Toggle light or dark">
-          {theme.scheme === 'dark' ? '☾' : '☀'}
+        <div data-tip="Interface material"><Tabs label="Interface style" value={['clay', '3d'].includes(theme.morph) ? theme.morph : null}
+          options={[['clay', 'Clay'], ['3d', '3D']]} onChange={(m) => theme.setMorph(m)} /></div>
+        <Button sm icon onClick={() => theme.setScheme(theme.scheme === 'dark' ? 'light' : 'dark')} data-tip={theme.scheme === 'dark' ? 'Switch to light' : 'Switch to dark'} aria-label="Toggle light or dark">
+          <Icon name={theme.scheme === 'dark' ? 'moon' : 'sun'} />
         </Button>
-        <Button sm icon onClick={() => setStylesOpen(true)} title="All interface styles" aria-label="All interface styles"><Icon name="palette" /></Button>
+        <Button sm icon onClick={() => setStylesOpen(true)} data-tip="All interface styles" aria-label="All interface styles"><Icon name="palette" /></Button>
       </div>
 
       <Dialog open={stylesOpen} onClose={() => setStylesOpen(false)}>

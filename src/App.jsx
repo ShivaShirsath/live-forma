@@ -9,6 +9,7 @@ import { TopBar } from './ui/TopBar.jsx'
 import { AddPanel, Outliner, SculptPanel, RenderPanel, PlayPanel } from './ui/SidePanels.jsx'
 import { Properties } from './ui/Properties.jsx'
 import { ViewportOverlay } from './ui/ViewportOverlay.jsx'
+import { Tooltips } from './ui/Tooltips.jsx'
 
 export default function App() {
   const theme = useMorph({ initial: { morph: 'clay', scheme: 'dark' }, storageKey: 'forma-theme' })
@@ -95,3 +96,4 @@ export default function App() {
     </div>
   )
 }
+      <Tooltips />

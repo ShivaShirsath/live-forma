@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as THREE from 'three/webgpu'
 import { Button, Input, Textarea, Badge } from '@shivashirsath/morphkit/react'
 import { useEditor } from './useEditor.js'
@@ -207,7 +207,7 @@ function Animations({ object }) {
     <Section title={`Animation (${object.animations.length})`}>
       {object.animations.map((clip) => (
         <div className="row" key={clip.uuid}>
-          <span className="row__label" title={clip.name}>{clip.name || 'Clip'}</span>
+          <span className="row__label" data-tip={clip.name}>{clip.name || 'Clip'}</span>
           <Button sm onClick={() => play(clip)}><Icon name="play" size={12} /> {clip.duration.toFixed(1)}s</Button>
         </div>
       ))}
@@ -238,17 +238,24 @@ function PhysicsProps({ object }) {
 function ScriptProps({ object }) {
   const ed = useEditor()
   const [editing, setEditing] = useState(false)
+  // the scene list's {} button asks for this object's code
+  useEffect(() => {
+    if (ed.requestCode === object) {
+      ed.requestCode = null
+      setEditing(true)
+    }
+  })
   const code = object.userData.script ?? ''
   const lines = code ? code.split('\n').length : 0
   return (
     <Section title={`Script${lines ? ` · ${lines} lines` : ''}`} open={!!code} actions={code ? (
-      <Button sm onClick={() => setEditing(true)} title="Open the full code editor">Open code</Button>
+      <Button sm onClick={() => setEditing(true)} data-tip="Open the full code editor">Open code</Button>
     ) : (
       <Button sm onClick={() => ed.set(object, 'userData.script', SCRIPT_TEMPLATE)}><Icon name="plus" size={12} /> Add</Button>
     )}>
       {code ? <>
         {object.userData.scriptSource && <p className="mk-muted hint">Source: <code>{object.userData.scriptSource}</code></p>}
-        <pre className="code-peek" onClick={() => setEditing(true)} title="Click to open the code editor"
+        <pre className="code-peek" onClick={() => setEditing(true)} data-tip="Click to open the code editor"
           dangerouslySetInnerHTML={{ __html: highlight(code.split('\n').slice(0, 40).join('\n')) }} />
         <Button sm block onClick={() => setEditing(true)}>Open full code ({lines} lines)</Button>
         <CodeEditor open={editing} title={object.name} source={object.userData.scriptSource} code={code}

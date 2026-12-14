@@ -10,13 +10,23 @@ import { download } from '../engine/io.js'
 
 const MESHES = ['cube', 'sphere', 'icosphere', 'cylinder', 'cone', 'torus', 'knot', 'capsule', 'plane', 'clay']
 const LIGHTS = ['sun', 'point', 'spot', 'area', 'camera', 'empty']
+const TIPS = {
+  sun: 'sun light: parallel rays and sharp shadows, like daylight',
+  point: 'point light: shines in every direction, like a bulb',
+  spot: 'spot light: a cone of light, like a torch',
+  area: 'area light: a soft rectangular panel, like a studio softbox',
+  camera: 'camera: sets the exact view for renders and games',
+  empty: 'empty: an invisible pivot to group or parent objects',
+  clay: 'clay ball: a dense sphere ready for sculpting',
+  icosphere: 'ico sphere: an even, triangle-based sphere',
+}
 const SHORT = { sphere: 'Sphere', icosphere: 'Ico', cylinder: 'Cylinder', knot: 'Knot', capsule: 'Capsule', clay: 'Clay' }
 
 export function AddPanel() {
   const ed = useEditor()
   const disabled = ed.mode === 'play' || ed.mode === 'render'
   const Tile = ({ k }) => (
-    <button className="add-tile mk-raised" disabled={disabled} title={`Add ${PRIMITIVE_LABELS[k]}`} onClick={() => ed.addPrimitive(k)}>
+    <button className="add-tile mk-raised" disabled={disabled} data-tip={`Add ${TIPS[k] ?? PRIMITIVE_LABELS[k].toLowerCase()}`} aria-label={`Add ${PRIMITIVE_LABELS[k]}`} onClick={() => ed.addPrimitive(k)}>
       <Icon name={k} size={20} />
       <span>{SHORT[k] ?? PRIMITIVE_LABELS[k]}</span>
     </button>
@@ -54,12 +64,18 @@ function Node({ o, depth }) {
       <div className={`tree__row${selected ? ' is-selected' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}
         onClick={() => ed.mode !== 'play' && ed.select(o)} onDoubleClick={() => ed.focus(o)}>
         <button className={`tree__toggle${open ? ' is-open' : ''}`} style={{ visibility: kids.length ? 'visible' : 'hidden' }}
-          onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-label="Expand"><Icon name="chevron" size={12} /></button>
+          onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-label={open ? 'Collapse' : 'Expand'}><Icon name="chevron" size={12} /></button>
         <Icon name={iconFor(o)} size={14} />
         <span className="tree__name">{o.name || o.type}</span>
-        {o.userData.physics?.type && o.userData.physics.type !== 'none' && <span className="tree__tag" title="Physics">⚙</span>}
-        {o.userData.script?.trim() && <span className="tree__tag" title="Script">{'{}'}</span>}
-        <button className="tree__eye" onClick={(e) => { e.stopPropagation(); ed.set(o, 'visible', !o.visible) }} aria-label="Toggle visibility">
+        {o.userData.physics?.type && o.userData.physics.type !== 'none' && (
+          <span className="tree__tag" data-tip={`${o.userData.physics.type[0].toUpperCase() + o.userData.physics.type.slice(1)} physics body`}><Icon name="physics" size={13} /></span>
+        )}
+        {o.userData.script?.trim() && (
+          <button className="tree__tag" data-tip="Has a script: click to read its code" aria-label={`Open the script of ${o.name}`}
+            onClick={(e) => { e.stopPropagation(); if (ed.mode === 'play') return; ed.requestCode = o; ed.select(o); ed.emit() }}><Icon name="code" size={13} /></button>
+        )}
+        <button className="tree__eye" onClick={(e) => { e.stopPropagation(); ed.set(o, 'visible', !o.visible) }}
+          data-tip={o.visible ? 'Hide' : 'Show'} aria-label={o.visible ? `Hide ${o.name}` : `Show ${o.name}`}>
           <Icon name={o.visible ? 'eye' : 'eyeOff'} size={13} />
         </button>
       </div>
@@ -85,7 +101,7 @@ export function SculptPanel() {
       <Section title="Brush">
         <div className="brushes">
           {Object.entries(BRUSHES).map(([k, b]) => (
-            <button key={k} className={`brush mk-raised${s.brush === k ? ' is-active' : ''}`} onClick={() => sc.set({ brush: k })} title={`${b.hint} (${b.key})`}>
+            <button key={k} className={`brush mk-raised${s.brush === k ? ' is-active' : ''}`} onClick={() => sc.set({ brush: k })} data-tip={`${b.hint} (${b.key})`}>
               <span>{b.label}</span><kbd>{b.key}</kbd>
             </button>
           ))}
