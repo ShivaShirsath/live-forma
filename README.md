@@ -1,4 +1,4 @@
-# Forma
+# Live Forma
 
 A browser 3D studio, an open alternative to Blender for everyday work. Model, sculpt in clay, import models
 and scans, path-trace realistic renders, and build small physics games, all in one page.
