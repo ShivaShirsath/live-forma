@@ -63,6 +63,31 @@ The game is ordinary Forma scripts. Select an object and open **Script → Open 
 - `src/games/racing/player-car.script.js`: Rapier ray-cast vehicle (suspension, tyre grip, RWD, aero), chase camera, engine sound, speedometer
 - `src/games/racing/rival-car.script.js`: AI drivers that brake for corners and overtake
 
+## Generate (AI models from a description)
+
+**Generate** in the top bar turns a description ("a kite with a long string tied to a firki, flying in the sky")
+into a model. Google's Gemini (free tier) writes JavaScript against a small modelling kit; the browser runs
+that code in a locked-down Web Worker (no network, no DOM, 4 s limit) and Forma builds the meshes. If the code
+fails, the error goes back to Gemini for a fix-up, up to twice, at no extra credit. `animate()` becomes ordinary
+Play-mode scripts, and the code stays on the model: edit it from Properties → Generated model → Code.
+
+Setup: create a free API key at https://aistudio.google.com/apikey, then
+
+- local: put `GEMINI_API_KEY=...` in `.env.local` (gitignored) and run `npm run dev`
+- Vercel: `vercel env add GEMINI_API_KEY production`
+
+The key only ever lives on the server (`api/generate.js`); visitors need no account or key.
+
+| Env var | Default | |
+|---|---|---|
+| `GEMINI_API_KEY` | (none) | required |
+| `GEMINI_MODELS` | `gemini-4-hydrogen,gemini-3.5-flash-lite` | tried in order; a busy or out-of-quota model falls through |
+| `AI_CREDITS_PER_DAY` | `10` | generations per visitor IP per day (UTC) |
+| `AI_SITE_DAILY_LIMIT` | `300` | generations for the whole site per day, to stay inside the free quota |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or `KV_REST_API_URL` / `_TOKEN`) | (none) | durable credit counts; without them counts live in memory and reset when a function instance restarts |
+
+IPs are never stored: only a salted SHA-256. On the free tier Google may use prompts to improve its products.
+
 ## Code map
 
 - `src/engine/Editor.js`: scene, viewport, selection, gizmo, modes
@@ -70,6 +95,8 @@ The game is ordinary Forma scripts. Select an object and open **Script → Open 
 - `src/engine/PathRender.js`: path-traced render mode
 - `src/engine/Player.js`: physics + scripting runtime
 - `src/engine/io.js`: importers, exporters, project files
+- `src/ai/*`: modelling kit, sandbox, part tree → meshes, prompt, Generate client
+- `api/generate.js`: Vercel function: Gemini call and per-IP daily credits
 - `src/ui/*`: React panels on morphkit
 
 `npm run shot` and `node scripts/e2e.mjs` drive the app in a headless browser for screenshots and smoke tests.

@@ -72,34 +72,31 @@ const tests = {
     await page.close()
   },
 
-  // Real on-device generation. MODEL=<id> PROMPT="..." PROFILE=<dir> keeps the download for later runs.
+  // Generation through the real dialog and /api/generate (Gemini, or a mock via GEMINI_API_BASE).
   async genai() {
     const page = await open('sample=blank')
     page.setDefaultTimeout(0)
     const prompt = process.env.PROMPT ?? 'a kite with a long string tied to a firki, flying in the sky'
     const t0 = Date.now()
-    await page.exposeFunction('__log', (m) => console.log('  ', ((Date.now() - t0) / 1000).toFixed(0) + 's', m))
-    const out = await page.evaluate(async (prompt, model) => {
-      let last = 0
-      try {
-        const res = await formaAI.generateCode(prompt, {
-          model: model || undefined,
-          onStage: (s, i) => __log('stage ' + s + (i?.error ? ' after: ' + i.error : '')),
-          onProgress: (p) => { if (p.progress - last >= 0.05 || p.progress === 1) { last = p.progress; __log(p.text.slice(0, 140)) } },
-        })
-        const built = await formaAI.buildFromCode(res.code, { prompt })
-        const obj = await formaAI.placeModel(forma, built)
-        return { ok: true, attempts: res.attempts, name: obj.name, meshes: built.meshes, moving: built.moving, code: res.code }
-      } catch (e) {
-        return { ok: false, error: e.message }
-      }
-    }, prompt, process.env.MODEL ?? '')
-    console.log('  result', { ...out, code: undefined }, `${((Date.now() - t0) / 1000).toFixed(0)} s`)
-    if (out.code) console.log(out.code)
+    await (await page.waitForSelector('xpath/.//button[contains(., "Generate")]')).click()
+    await page.waitForFunction(() => /free generations left|unreachable/.test(document.querySelector('.gen__credits')?.textContent ?? ''))
+    console.log('  credits before:', await page.$eval('.gen__credits', (e) => e.textContent))
+    await page.type('.gen-dialog textarea', prompt)
+    await (await page.waitForSelector('.gen-dialog .mk-btn--primary, .gen-dialog button.mk-btn[class*=primary]').catch(() => null))
+    await page.evaluate(() => [...document.querySelectorAll('.gen-dialog button')].find((b) => b.textContent.trim() === 'Generate').click())
+    await page.waitForFunction(() => document.querySelector('.gen__note'), { timeout: 180000 })
+    const note = await page.$eval('.gen__note', (e) => e.className + ' | ' + e.textContent)
+    console.log('  note:', note, `${((Date.now() - t0) / 1000).toFixed(1)} s`)
+    console.log('  credits after:', await page.$eval('.gen__credits', (e) => e.textContent))
+    await page.screenshot({ path: 'shots/gen-ai-dialog.png' })
+    const code = await page.evaluate(() => forma.selected?.userData.generated?.code ?? '')
+    if (process.env.SHOW_CODE) console.log(code)
+    await page.evaluate(() => [...document.querySelectorAll('.gen-dialog button')].find((b) => b.textContent.trim() === 'Close').click())
     await sleep(1500)
-    await page.screenshot({ path: `shots/gen-ai-${(process.env.MODEL ?? 'default').replace(/\W+/g, '-')}.png` })
+    await page.screenshot({ path: 'shots/gen-ai.png' })
     await page.close()
   },
+
 
   async race3laps() {
     const page = await open('sample=racing')

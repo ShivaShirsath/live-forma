@@ -1,5 +1,4 @@
-// What the on-device model is told. Kept short: small models have an 8K-token window shared by this,
-// the request and the code they write.
+// What the AI (Gemini, called from api/generate.js) is told, plus helpers shared with the browser.
 
 export const SYSTEM_PROMPT = `You write JavaScript that builds 3D models with the Forma kit.
 Units are metres, Y is up, the ground is at y = 0, angles are in degrees.

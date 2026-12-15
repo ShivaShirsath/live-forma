@@ -341,21 +341,20 @@ button.tree__tag:hover { opacity: 1; color: var(--mk-accent); background: color-
 .code__area { background: transparent; color: transparent; caret-color: #fff; resize: none; }
 .code__area::selection { background: rgb(130 170 255 / .35); color: transparent; }
 
-/* ---------- Generate (on-device AI) ---------- */
+/* ---------- Generate (Gemini) ---------- */
 .gen-dialog { width: min(760px, 94vw) !important; max-width: none; }
 .gen__head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 .gen__head p { margin: 0 0 14px; font-size: 13px; line-height: 1.5; }
 .gen-dialog textarea { width: 100%; resize: vertical; min-height: 72px; font-size: 14px; }
 .gen__ideas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
 .gen__ideas .mk-chip { font-size: 12px; cursor: pointer; }
-.gen__row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.gen__model { display: grid; gap: 4px; flex: 1 1 280px; font-size: 12px; }
-.gen__model select { width: 100%; }
-.gen__size { font-size: 12px; padding-bottom: 9px; white-space: nowrap; }
-.gen__status { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; }
-.gen__status progress { width: 100%; height: 8px; accent-color: var(--mk-primary, #6b8afd); }
-.gen__status small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gen__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gen__credits { font-size: 13px; }
+.gen__status { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; }
+.gen__spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gen-spin .8s linear infinite; }
+@keyframes gen-spin { to { transform: rotate(360deg); } }
 .gen__code { max-height: 260px; overflow: auto; margin-top: 14px; }
 .gen__note { margin: 12px 0 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
 .gen__note--ok { background: color-mix(in srgb, #3fb950 16%, transparent); }
 .gen__note--error { background: color-mix(in srgb, #f85149 16%, transparent); }
+.gen__fine { font-size: 11px; margin: 12px 0 0; }

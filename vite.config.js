@@ -1,8 +1,45 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
-  plugins: [react()],
+/** Serves the Vercel function in api/ during `vite dev`, so the Generate dialog works locally too. */
+function devApi(env) {
+  return {
+    name: 'forma-dev-api',
+    apply: 'serve',
+    configureServer(server) {
+      // GEMINI_API_KEY etc. from .env.local: server side only, never bundled into the page.
+      for (const [k, v] of Object.entries(env)) if (!(k in process.env)) process.env[k] = v
+      server.middlewares.use('/api/generate', async (req, res) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/generate.js')
+          const handler = mod[req.method]
+          if (!handler) {
+            res.statusCode = 405
+            return res.end()
+          }
+          const chunks = []
+          for await (const c of req) chunks.push(c)
+          const request = new Request(`http://localhost${req.originalUrl}`, {
+            method: req.method,
+            headers: { 'content-type': req.headers['content-type'] ?? 'application/json', 'x-real-ip': req.socket.remoteAddress ?? 'local' },
+            body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks),
+          })
+          const response = await handler(request)
+          res.statusCode = response.status
+          response.headers.forEach((v, k) => res.setHeader(k, v))
+          res.end(Buffer.from(await response.arrayBuffer()))
+        } catch (err) {
+          console.error(err)
+          res.statusCode = 500
+          res.end(JSON.stringify({ error: err.message }))
+        }
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), devApi(loadEnv(mode, process.cwd(), ''))],
   // morphkit is linked from ../morphkit: make it use Forma's React.
   resolve: { dedupe: ['react', 'react-dom'] },
   build: {
@@ -12,4 +49,4 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
   },
   optimizeDeps: { exclude: ['@dimforge/rapier3d-compat'] },
-})
+}))

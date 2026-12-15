@@ -63,7 +63,7 @@ export function TopBar({ theme, ui }) {
           ))}
         </Menu>
 
-        <Button sm onClick={() => setGenOpen(true)} disabled={ed.mode === 'play'} data-tip="Generate a model from a description, with a free AI that runs on your GPU"><Icon name="sparkle" /> Generate</Button>
+        <Button sm onClick={() => setGenOpen(true)} disabled={ed.mode === 'play'} data-tip="Generate a model from a description with Gemini AI (free)"><Icon name="sparkle" /> Generate</Button>
 
         <Button sm icon onClick={() => ed.history.undo()} disabled={!ed.history.undos.length} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></Button>
         <Button sm icon onClick={() => ed.history.redo()} disabled={!ed.history.redos.length} data-tip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></Button>

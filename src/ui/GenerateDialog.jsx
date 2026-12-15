@@ -3,7 +3,7 @@ import { Button, Dialog, Textarea } from '@shivashirsath/morphkit/react'
 import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
 import { CodeEditor, highlight } from './CodeEditor.jsx'
-import { MODELS, DEFAULT_MODEL, unsupportedReason, isDownloaded, generateCode, buildFromCode, placeModel, stopGenerating } from '../ai/generate.js'
+import { generateCode, buildFromCode, placeModel, getCredits } from '../ai/generate.js'
 
 const IDEAS = [
   'a kite with a long string tied to a firki, flying in the sky',
@@ -14,87 +14,68 @@ const IDEAS = [
 ]
 
 const STAGES = {
-  loading: 'Loading the model…',
-  writing: 'Writing the code…',
-  fixing: 'The code failed: asking the model to fix it…',
+  writing: 'Gemini is writing the code…',
+  fixing: 'The code failed: Gemini is fixing it (free)…',
   building: 'Building the model…',
 }
 
-const MODEL_KEY = 'forma-ai-model'
+const hours = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h` : `${Math.max(1, Math.ceil(s / 60))} min`)
 
-/** Text-to-model: a free, on-device AI writes Forma kit code, which is run in a sandbox and added to the scene. */
+/** Text-to-model: Gemini writes Forma kit code, which runs in a sandbox and is added to the scene. */
 export function GenerateDialog({ open, onClose }) {
   const ed = useEditor()
   const [prompt, setPrompt] = useState('')
-  const [model, setModel] = useState(() => localStorage.getItem(MODEL_KEY) ?? DEFAULT_MODEL)
-  const [stage, setStage] = useState(null) // null | loading | writing | fixing | building
-  const [progress, setProgress] = useState(null)
+  const [stage, setStage] = useState(null) // null | writing | fixing | building
   const [code, setCode] = useState('')
   const [note, setNote] = useState(null) // { kind: 'ok' | 'error', text }
-  const [unsupported, setUnsupported] = useState(null)
-  const [cached, setCached] = useState({})
+  const [credits, setCredits] = useState(undefined) // undefined: loading, null: service unreachable
   const [editing, setEditing] = useState(false)
   const [placed, setPlaced] = useState(null)
-  const codeRef = useRef(null)
+  const abort = useRef(null)
 
   useEffect(() => {
-    if (!open) return
-    let live = true
-    unsupportedReason().then(async (reason) => {
-      if (!live) return
-      setUnsupported(reason)
-      if (reason) return
-      const entries = await Promise.all(MODELS.map(async (m) => [m.id, await isDownloaded(m.id)]))
-      if (live) setCached(Object.fromEntries(entries))
-    })
-    return () => { live = false }
-  }, [open, stage])
-
-  useEffect(() => {
-    if (codeRef.current) codeRef.current.scrollTop = codeRef.current.scrollHeight
-  }, [code])
+    if (open) getCredits().then(setCredits)
+  }, [open])
 
   const busy = !!stage
-  const info = MODELS.find((m) => m.id === model) ?? MODELS[0]
-
-  const choose = (id) => {
-    setModel(id)
-    localStorage.setItem(MODEL_KEY, id)
-  }
+  const empty = credits && credits.remaining <= 0
 
   const generate = async () => {
-    if (!prompt.trim() || busy) return
+    if (!prompt.trim() || busy || empty) return
     setNote(null)
     setCode('')
-    setProgress(null)
+    abort.current = new AbortController()
     try {
       const out = await generateCode(prompt, {
-        model,
+        signal: abort.current.signal,
         onStage: (s) => setStage(s),
-        onProgress: setProgress,
+        onCredits: setCredits,
         onText: setCode,
       })
-      setCode(out.code)
-      const built = await buildFromCode(out.code, { prompt, model: info.label })
+      const built = await buildFromCode(out.code, { prompt, model: out.model })
       const obj = await placeModel(ed, built)
       setPlaced(obj)
       setNote({
         kind: 'ok',
         text: `Added “${obj.name}”: ${built.meshes} parts${built.moving ? `, ${built.moving} moving (press Play to see them move)` : ''}.`
-          + (out.attempts > 1 ? ` The model fixed its own code ${out.attempts - 1}×.` : ''),
+          + (out.attempts > 1 ? ` Gemini fixed its own code ${out.attempts - 1}×.` : ''),
       })
       ed.setStatus(`Generated ${obj.name}`)
     } catch (err) {
-      console.error(err)
-      setNote({ kind: 'error', text: err.message })
+      if (err.name !== 'AbortError') {
+        console.error(err)
+        setNote({ kind: 'error', text: err.message })
+        if (err.credits) setCredits(err.credits)
+      }
     } finally {
       setStage(null)
+      abort.current = null
     }
   }
 
   const rebuild = async (next) => {
     try {
-      const built = await buildFromCode(next, { prompt, model: info.label })
+      const built = await buildFromCode(next, { prompt, model: placed?.userData.generated?.model })
       const obj = await placeModel(ed, built, { replace: placed?.parent ? placed : null })
       setPlaced(obj)
       setCode(next)
@@ -111,48 +92,36 @@ export function GenerateDialog({ open, onClose }) {
         <header className="gen__head">
           <h2 className="mk-heading"><Icon name="sparkle" /> Generate a model</h2>
           <p className="mk-muted">
-            Describe something and a free AI writes the code that builds it. The AI runs on your own GPU: no account,
-            no API key, no limits. The model downloads once, then works offline.
+            Describe something and Google’s Gemini AI writes the code that builds it. Free: no account or key needed.
+            The code runs safely in your browser and you can edit it afterwards.
           </p>
         </header>
 
-        {unsupported ? <p className="gen__note gen__note--error">{unsupported}</p> : <>
-          <Textarea rows={3} value={prompt} disabled={busy} aria-label="Describe the model"
-            placeholder="e.g. a kite with a long string tied to a firki, flying in the sky"
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate() }} />
-          <div className="gen__ideas">
-            {IDEAS.map((idea) => (
-              <button key={idea} type="button" className="mk-chip" disabled={busy} onClick={() => setPrompt(idea)}>{idea}</button>
-            ))}
-          </div>
+        <Textarea rows={3} value={prompt} disabled={busy} aria-label="Describe the model"
+          placeholder="e.g. a kite with a long string tied to a firki, flying in the sky"
+          onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate() }} />
+        <div className="gen__ideas">
+          {IDEAS.map((idea) => (
+            <button key={idea} type="button" className="mk-chip" disabled={busy} onClick={() => setPrompt(idea)}>{idea}</button>
+          ))}
+        </div>
 
-          <div className="gen__row">
-            <label className="gen__model">
-              <span className="mk-muted">AI model</span>
-              <select className="mk-input" value={model} disabled={busy} onChange={(e) => choose(e.target.value)}>
-                {MODELS.map((m) => <option key={m.id} value={m.id}>{m.label} · {m.note}</option>)}
-              </select>
-            </label>
-            <span className="mk-muted gen__size">{cached[model] ? '✓ Downloaded' : `${info.size} download, once`}</span>
-            {busy
-              ? <Button onClick={() => stopGenerating()} disabled={stage === 'loading'}><Icon name="stop" /> Stop</Button>
-              : <Button primary onClick={generate} disabled={!prompt.trim()} data-tip="Generate (Ctrl/⌘+Enter)"><Icon name="sparkle" /> Generate</Button>}
-          </div>
+        <div className="gen__row">
+          <span className="mk-muted gen__credits" data-tip="Each visitor gets free generations every day. Fix-ups of failed code are free.">
+            {credits === undefined ? 'Checking credits…'
+              : credits === null ? 'AI service unreachable'
+              : <><b>{credits.remaining}</b> of {credits.limit} free generations left today{credits.remaining < credits.limit ? ` · refills in ${hours(credits.resetsIn)}` : ''}</>}
+          </span>
+          {busy
+            ? <Button onClick={() => abort.current?.abort()}><Icon name="stop" /> Stop</Button>
+            : <Button primary onClick={generate} disabled={!prompt.trim() || empty} data-tip="Generate (Ctrl/⌘+Enter)"><Icon name="sparkle" /> Generate</Button>}
+        </div>
 
-          {stage && (
-            <div className="gen__status" role="status">
-              <span>{STAGES[stage]}</span>
-              {stage === 'loading' && progress && <>
-                <progress max={1} value={progress.progress} />
-                <small className="mk-muted">{progress.text}</small>
-              </>}
-            </div>
-          )}
-
-          {code && <pre ref={codeRef} className="gen__code code-peek" dangerouslySetInnerHTML={{ __html: highlight(code) }} />}
-          {note && <p className={`gen__note gen__note--${note.kind}`}>{note.text}</p>}
-        </>}
+        {stage && <div className="gen__status" role="status"><span className="gen__spinner" aria-hidden="true" />{STAGES[stage]}</div>}
+        {code && <pre className="gen__code code-peek" dangerouslySetInnerHTML={{ __html: highlight(code) }} />}
+        {note && <p className={`gen__note gen__note--${note.kind}`}>{note.text}</p>}
+        <p className="mk-muted gen__fine">Prompts are sent to Google’s Gemini API (free tier), which may use them to improve Google’s products.</p>
 
         <div className="dialog-actions">
           {code && !busy && <Button onClick={() => setEditing(true)} data-tip="Edit the code and rebuild the model"><Icon name="code" /> Edit code</Button>}
