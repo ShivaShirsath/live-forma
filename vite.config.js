@@ -27,7 +27,9 @@ function devApi(env) {
           const response = await handler(request)
           res.statusCode = response.status
           response.headers.forEach((v, k) => res.setHeader(k, v))
-          res.end(Buffer.from(await response.arrayBuffer()))
+          // Pass streamed replies through as they arrive, like Vercel does.
+          if (response.body) for await (const chunk of response.body) res.write(chunk)
+          res.end()
         } catch (err) {
           console.error(err)
           res.statusCode = 500
