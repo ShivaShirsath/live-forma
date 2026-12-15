@@ -5,6 +5,7 @@ import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
 import { startPlay } from './playView.js'
 import { STYLE_OPTIONS } from '../theme/style.js'
+import { GenerateDialog } from './GenerateDialog.jsx'
 import { SAMPLES, loadSample } from '../engine/samples.js'
 import { importFiles, exportAs, saveProjectFile, loadProject, download, IMPORT_EXTENSIONS } from '../engine/io.js'
 
@@ -19,6 +20,7 @@ export function TopBar({ theme, ui }) {
   const importRef = useRef(null)
   const openRef = useRef(null)
   const [stylesOpen, setStylesOpen] = useState(false)
+  const [genOpen, setGenOpen] = useState(false)
 
   const run = (fn) => async () => {
     document.querySelectorAll('.mk-menu:popover-open').forEach((m) => m.hidePopover())
@@ -61,6 +63,8 @@ export function TopBar({ theme, ui }) {
           ))}
         </Menu>
 
+        <Button sm onClick={() => setGenOpen(true)} disabled={ed.mode === 'play'} data-tip="Generate a model from a description, with a free AI that runs on your GPU"><Icon name="sparkle" /> Generate</Button>
+
         <Button sm icon onClick={() => ed.history.undo()} disabled={!ed.history.undos.length} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></Button>
         <Button sm icon onClick={() => ed.history.redo()} disabled={!ed.history.redos.length} data-tip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></Button>
       </nav>
@@ -97,6 +101,8 @@ export function TopBar({ theme, ui }) {
           onChange={(s) => { if (s.morph) ui.choose(s.morph); if (s.scheme) theme.setScheme(s.scheme) }} />
         <div className="dialog-actions"><Button onClick={() => setStylesOpen(false)}>Done</Button></div>
       </Dialog>
+
+      <GenerateDialog open={genOpen} onClose={() => setGenOpen(false)} />
 
       <input ref={importRef} type="file" hidden multiple accept={[...IMPORT_EXTENSIONS, 'bin', 'mtl', 'png', 'jpg', 'jpeg', 'webp', 'ktx2'].map((e) => '.' + e).join(',')}
         onChange={run(async () => {

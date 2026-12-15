@@ -31,7 +31,7 @@ export function highlight(code) {
 }
 
 /** Full-size script editor: line numbers, highlighting, Tab indents, Ctrl/Cmd+S saves. */
-export function CodeEditor({ open, title, source, code, onSave, onClose }) {
+export function CodeEditor({ open, title, source, code, onSave, onClose, hint = 'Tab indents · Ctrl/⌘+S saves · runs when you press Play', saveLabel = 'Save' }) {
   const [text, setText] = useState(code)
   const area = useRef(null)
   const pre = useRef(null)
@@ -82,10 +82,10 @@ export function CodeEditor({ open, title, source, code, onSave, onClose }) {
         </div>
       </div>
       <footer className="code-dialog__foot">
-        <span className="mk-muted">Tab indents · Ctrl/⌘+S saves · runs when you press Play</span>
+        <span className="mk-muted">{hint}</span>
         <div className="props__actions">
           <Button onClick={onClose}>Close</Button>
-          <Button primary disabled={!dirty} onClick={() => onSave(text)}>Save</Button>
+          <Button primary disabled={!dirty} onClick={() => onSave(text)}>{saveLabel}</Button>
         </div>
       </footer>
     </Dialog>

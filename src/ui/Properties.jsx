@@ -8,6 +8,7 @@ import { ENVIRONMENTS } from '../engine/Editor.js'
 import { describe } from '../engine/io.js'
 import { PHYSICS_DEFAULT, SCRIPT_TEMPLATE } from '../engine/Player.js'
 import { CodeEditor, highlight } from './CodeEditor.jsx'
+import { buildFromCode, placeModel } from '../ai/generate.js'
 
 const DEG = 180 / Math.PI
 const hex = (c) => '#' + c.getHexString()
@@ -64,6 +65,7 @@ export function Properties() {
           <Slider label="Point size" min={0.001} max={0.05} step={0.001} value={o.material.size} onChange={(v) => ed.set(o.material, 'size', v)} />
         </Section>
       )}
+      {o.userData.generated && <GeneratedProps object={o} />}
       <ShapeKeys object={o} />
       <Animations object={o} />
       {!o.isLight && !o.isCamera && <PhysicsProps object={o} />}
@@ -231,6 +233,30 @@ function PhysicsProps({ object }) {
         <Slider label="Friction" min={0} max={2} value={p.friction} onChange={(friction) => set({ friction })} />
         <Slider label="Bounce" value={p.restitution} onChange={(restitution) => set({ restitution })} />
       </>}
+    </Section>
+  )
+}
+
+function GeneratedProps({ object }) {
+  const ed = useEditor()
+  const [editing, setEditing] = useState(false)
+  const gen = object.userData.generated
+  const rebuild = async (code) => {
+    try {
+      const built = await buildFromCode(code, { prompt: gen.prompt, model: gen.model })
+      await placeModel(ed, built, { replace: object })
+      ed.setStatus(`Rebuilt ${built.object.name}`)
+    } catch (err) {
+      ed.setStatus(`⚠ The code failed: ${err.message}`)
+    }
+  }
+  return (
+    <Section title="Generated model" actions={<Button sm onClick={() => setEditing(true)} data-tip="Edit the code that builds this model"><Icon name="code" size={12} /> Code</Button>}>
+      {gen.prompt && <p className="mk-muted hint">“{gen.prompt}”{gen.model ? ` · ${gen.model}` : ''}</p>}
+      <Button sm block onClick={() => setEditing(true)}>Edit code and rebuild</Button>
+      <CodeEditor open={editing} title={object.name} source="Forma kit code" code={gen.code}
+        hint="Tab indents · Ctrl/⌘+S rebuilds the model" saveLabel="Rebuild"
+        onClose={() => setEditing(false)} onSave={(code) => { setEditing(false); rebuild(code) }} />
     </Section>
   )
 }

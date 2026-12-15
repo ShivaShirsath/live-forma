@@ -1,5 +1,6 @@
 // Small stroke icons (24px grid), drawn for Forma.
 const P = {
+  sparkle: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></>,
   cube: <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></>,
   sphere: <><circle cx="12" cy="12" r="8.5" /><ellipse cx="12" cy="12" rx="8.5" ry="3.2" /></>,
   icosphere: <><path d="M12 3.5 19.5 8v8L12 20.5 4.5 16V8z" /><path d="M12 3.5 8 14h8zM4.5 8 8 14l-3.5 2M19.5 8 16 14l3.5 2M8 14l4 6.5 4-6.5" /></>,

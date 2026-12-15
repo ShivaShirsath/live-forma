@@ -1,6 +1,6 @@
 // Smoke-test the main workflows in headless Brave and save screenshots to shots/.
 import puppeteer from 'puppeteer-core'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 
 const base = process.argv[2] ?? 'http://localhost:5192'
 const only = process.argv[3]
@@ -8,6 +8,8 @@ mkdirSync('shots', { recursive: true })
 const browser = await puppeteer.launch({
   executablePath: process.env.BROWSER ?? '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
   headless: 'new',
+  protocolTimeout: 0, // the AI test waits minutes for a model download
+  userDataDir: process.env.PROFILE, // keep the AI model's download between runs
   args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
 })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -27,6 +29,78 @@ async function viewportBox(page) {
 
 const FIX = process.env.FIXTURES
 const tests = {
+  // AI generation pipeline without the AI: hand-written kit code, the sandbox's guards, then a screenshot.
+  async genkit() {
+    const page = await open('sample=blank')
+    const kite = readFileSync(new URL('./fixtures/kite.kit.js', import.meta.url), 'utf8')
+    const made = await page.evaluate(async (code) => {
+      const built = await formaAI.buildFromCode(code, { prompt: 'kite fixture' })
+      const obj = await formaAI.placeModel(forma, built)
+      return { name: obj.name, meshes: built.meshes, moving: built.moving, sky: built.sky, view: forma.view.env, scripts: (() => { let n = 0; obj.traverse((o) => o.userData.script && n++); return n })() }
+    }, kite)
+    console.log('  built', made)
+    await sleep(1500)
+    await page.screenshot({ path: 'shots/gen-kit.png' })
+    const guards = await page.evaluate(async () => {
+      const t = (code) => formaAI.buildFromCode(code).then(() => 'ran', (e) => e.message)
+      return {
+        loop: await t('while (true) {}'),
+        fetch: await t('fetch("https://example.com"); box()'),
+        dom: await t('document.body.innerHTML = ""; box()'),
+        syntax: await t('box(1, 1, 1'),
+        empty: await t('const a = 1'),
+        tooMany: await t('for (let i = 0; i < 700; i++) box()'),
+      }
+    })
+    console.log('  guards', guards)
+    await page.evaluate(() => forma.setMode('play'))
+    await sleep(2500)
+    await page.screenshot({ path: 'shots/gen-kit-play.png' })
+    await page.evaluate(() => forma.setMode('model'))
+    await page.close()
+  },
+
+  async genui() {
+    const page = await open('sample=blank')
+    const btn = await page.waitForSelector('xpath/.//button[contains(., "Generate")]')
+    await btn.click()
+    await sleep(2500)
+    const chip = await page.waitForSelector('.gen__ideas .mk-chip')
+    await chip.click()
+    await sleep(500)
+    await page.screenshot({ path: 'shots/gen-dialog.png' })
+    await page.close()
+  },
+
+  // Real on-device generation. MODEL=<id> PROMPT="..." PROFILE=<dir> keeps the download for later runs.
+  async genai() {
+    const page = await open('sample=blank')
+    page.setDefaultTimeout(0)
+    const prompt = process.env.PROMPT ?? 'a kite with a long string tied to a firki, flying in the sky'
+    const t0 = Date.now()
+    await page.exposeFunction('__log', (m) => console.log('  ', ((Date.now() - t0) / 1000).toFixed(0) + 's', m))
+    const out = await page.evaluate(async (prompt, model) => {
+      let last = 0
+      try {
+        const res = await formaAI.generateCode(prompt, {
+          model: model || undefined,
+          onStage: (s, i) => __log('stage ' + s + (i?.error ? ' after: ' + i.error : '')),
+          onProgress: (p) => { if (p.progress - last >= 0.05 || p.progress === 1) { last = p.progress; __log(p.text.slice(0, 140)) } },
+        })
+        const built = await formaAI.buildFromCode(res.code, { prompt })
+        const obj = await formaAI.placeModel(forma, built)
+        return { ok: true, attempts: res.attempts, name: obj.name, meshes: built.meshes, moving: built.moving, code: res.code }
+      } catch (e) {
+        return { ok: false, error: e.message }
+      }
+    }, prompt, process.env.MODEL ?? '')
+    console.log('  result', { ...out, code: undefined }, `${((Date.now() - t0) / 1000).toFixed(0)} s`)
+    if (out.code) console.log(out.code)
+    await sleep(1500)
+    await page.screenshot({ path: `shots/gen-ai-${(process.env.MODEL ?? 'default').replace(/\W+/g, '-')}.png` })
+    await page.close()
+  },
+
   async race3laps() {
     const page = await open('sample=racing')
     await page.evaluate(() => forma.setMode('play'))
