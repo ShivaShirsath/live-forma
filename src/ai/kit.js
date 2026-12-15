@@ -115,14 +115,20 @@ export function createKit() {
       return g.add(typeof name === 'string' ? parts : [name, ...parts])
     },
 
-    /** Points of a string hanging (or blowing) between two points; droop is a fraction of the length. */
+    /**
+     * Points of a string hanging (or blowing) between two points; droop is a fraction of the length,
+     * capped at 0.35. A string between points above the ground never dips below it: it lies on it.
+     */
     sag(from, to, droop = 0.15, n = 24) {
       const [a, b] = pts([from, to], 3, 'sag()')
       const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+      const d = Math.min(0.35, Math.max(0, num(droop, 0.15)))
+      const floor = Math.min(a[1], b[1]) >= 0 ? 0.005 : -Infinity
       const count = Math.max(2, Math.min(96, Math.round(num(n, 24))))
       return Array.from({ length: count + 1 }, (_, i) => {
         const t = i / count
-        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * num(droop, 0.15) * len * t * (1 - t), a[2] + (b[2] - a[2]) * t]
+        const y = a[1] + (b[1] - a[1]) * t - 4 * d * len * t * (1 - t)
+        return [a[0] + (b[0] - a[0]) * t, Math.max(floor, y), a[2] + (b[2] - a[2]) * t]
       })
     },
     /** `count` points evenly around a circle of `radius` (in XZ, at height y). */
