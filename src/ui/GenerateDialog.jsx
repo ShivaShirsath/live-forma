@@ -14,10 +14,11 @@ const IDEAS = [
 ]
 
 const STAGES = {
-  writing: 'Gemini is writing the code…',
-  fixing: 'The code failed: Gemini is fixing it (free)…',
-  building: 'Building the model…',
+  writing: 'Gemini is writing the code',
+  fixing: 'The code failed: Gemini is fixing it (free)',
+  building: 'Building the model',
 }
+const MODEL_NAMES = { 'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite', 'gemini-4-hydrogen': 'Gemini 4 Hydrogen', 'gemini-3.5-flash': 'Gemini 3.5 Flash' }
 
 const hours = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h` : `${Math.max(1, Math.ceil(s / 60))} min`)
 
@@ -26,6 +27,8 @@ export function GenerateDialog({ open, onClose }) {
   const ed = useEditor()
   const [prompt, setPrompt] = useState('')
   const [stage, setStage] = useState(null) // null | writing | fixing | building
+  const [model, setModel] = useState(null)
+  const [elapsed, setElapsed] = useState(0)
   const [code, setCode] = useState('')
   const [note, setNote] = useState(null) // { kind: 'ok' | 'error', text }
   const [credits, setCredits] = useState(undefined) // undefined: loading, null: service unreachable
@@ -38,6 +41,13 @@ export function GenerateDialog({ open, onClose }) {
   }, [open])
 
   const busy = !!stage
+  useEffect(() => {
+    if (!busy) return
+    const t0 = Date.now()
+    setElapsed(0)
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [busy])
   const empty = credits && credits.remaining <= 0
 
   const generate = async () => {
@@ -48,7 +58,7 @@ export function GenerateDialog({ open, onClose }) {
     try {
       const out = await generateCode(prompt, {
         signal: abort.current.signal,
-        onStage: (s) => setStage(s),
+        onStage: (s, info) => { setStage(s); if (info?.model) setModel(info.model) },
         onCredits: setCredits,
         onText: setCode,
       })
@@ -69,6 +79,7 @@ export function GenerateDialog({ open, onClose }) {
       }
     } finally {
       setStage(null)
+      setModel(null)
       abort.current = null
     }
   }
@@ -118,7 +129,13 @@ export function GenerateDialog({ open, onClose }) {
             : <Button primary onClick={generate} disabled={!prompt.trim() || empty} data-tip="Generate (Ctrl/⌘+Enter)"><Icon name="sparkle" /> Generate</Button>}
         </div>
 
-        {stage && <div className="gen__status" role="status"><span className="gen__spinner" aria-hidden="true" />{STAGES[stage]}</div>}
+        {stage && (
+          <div className="gen__status" role="status">
+            <span className="gen__spinner" aria-hidden="true" />
+            <span>{STAGES[stage]}{model && stage !== 'building' ? ` with ${MODEL_NAMES[model] ?? model}` : ''}…</span>
+            <span className="mk-muted gen__elapsed">{elapsed} s{elapsed >= 20 && !code ? ' · Google’s free models can be slow when busy' : ''}</span>
+          </div>
+        )}
         {code && <pre className="gen__code code-peek" dangerouslySetInnerHTML={{ __html: highlight(code) }} />}
         {note && <p className={`gen__note gen__note--${note.kind}`}>{note.text}</p>}
         <p className="mk-muted gen__fine">Prompts are sent to Google’s Gemini API (free tier), which may use them to improve Google’s products.</p>

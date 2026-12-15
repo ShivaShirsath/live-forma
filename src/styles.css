@@ -353,6 +353,7 @@ button.tree__tag:hover { opacity: 1; color: var(--mk-accent); background: color-
 .gen__status { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; }
 .gen__spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gen-spin .8s linear infinite; }
 @keyframes gen-spin { to { transform: rotate(360deg); } }
+.gen__elapsed { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; }
 .gen__code { max-height: 260px; overflow: auto; margin-top: 14px; }
 .gen__note { margin: 12px 0 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
 .gen__note--ok { background: color-mix(in srgb, #3fb950 16%, transparent); }
