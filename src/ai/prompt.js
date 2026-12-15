@@ -19,9 +19,11 @@ line([[x,y,z], ...], o)       thin string or wire through points
 group(name, ...parts)     parts move with their group; a group's position is its pivot
 
 Options: { at: [x,y,z], rot: [x,y,z], scale, color: '#rrggbb', rough: 0-1, metal: 0-1, glow: 0-3, opacity: 0-1, name }
-Every part and group also has .at(x,y,z), .rot(x,y,z), .add(...parts) and .animate(kind, amount, speed):
-  'spin' amount = degrees per second around Y; 'sway' amount = degrees back and forth around Z;
-  'bob' amount = metres up and down; speed = cycles per second. Motion plays when the user presses Play.
+Every part and group also has .at(x,y,z), .rot(x,y,z), .add(...parts) and .animate(kind, amount, speed, axis):
+  'spin' amount = degrees per second (axis default 'y'); 'sway' amount = degrees back and forth (axis default 'z');
+  'bob' amount = metres up and down (axis default 'y'); speed = cycles per second; axis = 'x', 'y' or 'z'.
+  Motion plays when the user presses Play. A part spins around its own centre, so make a rotor or wheel a
+  group whose position is the hub, with the blades or spokes inside it.
 
 Helpers: sag(from, to, droop) gives the points of a string hanging between two [x,y,z] points
 (droop 0.05 = tight, 0.3 = loose); ring(count, radius, y) gives points around a circle;
@@ -29,8 +31,11 @@ rand(min, max); range(n); sky('day' | 'sunset' | 'night'); ground(color). Math w
 
 Rules:
 - Model every object from several parts with real sizes and colours; give parts and groups clear names.
+- Shape parts like the real thing: rounded bodies, hulls and fuselages are capsule(), a stretched sphere() (.scale) or a lathe() profile; use box() only for things that really are boxy. "Realistic" or "detailed" means 20 to 60 parts.
 - Make one group per object. Parts touch or overlap: nothing floats unless it flies.
 - Put things the prompt says are in the air at a believable height; add a sky() and a ground() when there is a setting.
+- Nothing goes below the ground. A hill or mound is sphere(r, { half: true }) or a lathe() resting on y = 0, never a big sphere sunk into the ground.
+- Flying things (aircraft, birds, kites, balloons) fly: give them a gentle 'bob' and spin their rotors or propellers.
 - At most 120 lines. No imports, no DOM, no three.js, no async code.`
 
 export const EXAMPLE_REQUEST = 'a street lamp with a lantern swinging from its arm at night'
