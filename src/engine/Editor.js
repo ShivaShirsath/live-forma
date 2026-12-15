@@ -400,7 +400,7 @@ export function boundsOf(object) {
       const g = o.splatGeometry
       if (!g.boundingBox) g.computeBoundingBox()
       box.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld))
-    } else if ((o.isMesh || o.isPoints) && o.geometry) {
+    } else if ((o.isMesh || o.isPoints) && o.geometry && !o.userData.backdrop) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
       box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
     }
