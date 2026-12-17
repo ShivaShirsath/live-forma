@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Menu, MenuItem, Dialog, Tabs } from '@shivashirsath/morphkit/react'
 import { MorphPicker } from '@shivashirsath/morphkit/react'
+import { AssistantSettings } from '@shivashirsath/assistant'
 import { useEditor } from './useEditor.js'
 import { Icon } from './icons.jsx'
 import { startPlay } from './playView.js'
@@ -21,6 +22,7 @@ export function TopBar({ theme, ui }) {
   const openRef = useRef(null)
   const [stylesOpen, setStylesOpen] = useState(false)
   const [genOpen, setGenOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
 
   const run = (fn) => async () => {
     document.querySelectorAll('.mk-menu:popover-open').forEach((m) => m.hidePopover())
@@ -89,7 +91,13 @@ export function TopBar({ theme, ui }) {
           <Icon name={theme.scheme === 'dark' ? 'moon' : 'sun'} />
         </Button>
         <Button sm icon onClick={() => setStylesOpen(true)} data-tip="All interface styles" aria-label="All interface styles"><Icon name="palette" /></Button>
+        <Button sm onClick={() => setAssistantOpen(true)} data-tip="Configure Gemini AI Assistant for Forma">AI Settings</Button>
       </div>
+
+      <Dialog open={assistantOpen} onClose={() => setAssistantOpen(false)} className="assistant-settings-dialog">
+        <AssistantSettings title="Forma AI Assistant Settings" />
+        <div className="dialog-actions"><Button onClick={() => setAssistantOpen(false)}>Done</Button></div>
+      </Dialog>
 
       <Dialog open={stylesOpen} onClose={() => setStylesOpen(false)}>
         <h2 className="mk-heading">Interface style</h2>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMorph } from '@shivashirsath/morphkit/react'
 import { Spinner } from '@shivashirsath/morphkit/react'
+import { AssistantProvider } from '@shivashirsath/assistant'
 import { editor } from './engine/Editor.js'
 import { loadSample } from './engine/samples.js'
 import { importFiles, autosave, readAutosave, loadProject } from './engine/io.js'
@@ -12,6 +13,7 @@ import { ViewportOverlay } from './ui/ViewportOverlay.jsx'
 import { Tooltips } from './ui/Tooltips.jsx'
 import { useInterfaceStyle } from './theme/style.js'
 import { enterFullscreen, exitFullscreen, isFullscreen, setWantsFullscreen } from './ui/playView.js'
+import { AssistantBridge } from './ui/AssistantBridge.jsx'
 
 export default function App() {
   const theme = useMorph({ initial: { morph: 'clay', scheme: 'dark' }, storageKey: 'forma-theme' })
@@ -90,34 +92,42 @@ export default function App() {
     : ed.mode === 'play' ? <PlayPanel /> : <Properties />
 
   return (
-    <div className="forma mk-app" {...ui.attrs} data-mode={ed.mode} data-immersive={playing && !showEditor ? '' : undefined}>
-      <TopBar theme={theme} ui={ui} />
-      <aside className="left mk-surface">
-        <AddPanel />
-        <Outliner />
-      </aside>
-      <main className={`viewport${dragging ? ' is-dragging' : ''}`} ref={viewport}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-        onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
-        onDrop={onDrop}>
-        {ready && <ViewportOverlay immersive={!showEditor} onToggleEditor={() => setShowEditor(!showEditor)}
-          fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />}
-        {!ready && !error && <div className="boot"><Spinner /> Starting renderer…</div>}
-        {error && <div className="boot boot--error">Could not start the 3D renderer: {error.message}</div>}
-        {dragging && <div className="drop-hint">Drop models or scans: glTF, OBJ, FBX, STL, PLY, USDZ, splats…</div>}
-      </main>
-      <aside className="right mk-surface">{right}</aside>
-      <footer className="statusbar">
-        <span className="statusbar__msg">{ed.status}</span>
-        <span className="mk-muted">{ed.backend ?? ''}</span>
-        <span className="mk-muted hide-sm">
-          {ed.mode === 'model' && 'Click select · G/R/S move/rotate/scale · F frame · X delete · Ctrl+Z undo · drop files to import'}
-          {ed.mode === 'sculpt' && '1–7 brushes · [ ] radius · Ctrl subtract · Shift smooth · X mirror'}
-          {ed.mode === 'render' && 'Orbit to re-render · Save PNG when it looks clean'}
-          {ed.mode === 'play' && 'Esc stops the game'}
-        </span>
-      </footer>
-      <Tooltips />
-    </div>
+    <AssistantProvider
+      projectId="live-forma"
+      projectName="Live Forma"
+      projectDescription="Browser 3D studio for modeling, sculpting in clay, path-traced rendering, and Rapier physics games."
+      apiKey={import.meta.env.VITE_GEMINI_API_KEY || ''}
+    >
+      <div className="forma mk-app" {...ui.attrs} data-mode={ed.mode} data-immersive={playing && !showEditor ? '' : undefined}>
+        <TopBar theme={theme} ui={ui} />
+        <aside className="left mk-surface">
+          <AddPanel />
+          <Outliner />
+        </aside>
+        <main className={`viewport${dragging ? ' is-dragging' : ''}`} ref={viewport}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+          onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+          onDrop={onDrop}>
+          {ready && <ViewportOverlay immersive={!showEditor} onToggleEditor={() => setShowEditor(!showEditor)}
+            fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />}
+          {!ready && !error && <div className="boot"><Spinner /> Starting renderer…</div>}
+          {error && <div className="boot boot--error">Could not start the 3D renderer: {error.message}</div>}
+          {dragging && <div className="drop-hint">Drop models or scans: glTF, OBJ, FBX, STL, PLY, USDZ, splats…</div>}
+        </main>
+        <aside className="right mk-surface">{right}</aside>
+        <footer className="statusbar">
+          <span className="statusbar__msg">{ed.status}</span>
+          <span className="mk-muted">{ed.backend ?? ''}</span>
+          <span className="mk-muted hide-sm">
+            {ed.mode === 'model' && 'Click select · G/R/S move/rotate/scale · F frame · X delete · Ctrl+Z undo · drop files to import'}
+            {ed.mode === 'sculpt' && '1–7 brushes · [ ] radius · Ctrl subtract · Shift smooth · X mirror'}
+            {ed.mode === 'render' && 'Orbit to re-render · Save PNG when it looks clean'}
+            {ed.mode === 'play' && 'Esc stops the game'}
+          </span>
+        </footer>
+        <Tooltips />
+        <AssistantBridge theme={theme} ui={ui} />
+      </div>
+    </AssistantProvider>
   )
 }
