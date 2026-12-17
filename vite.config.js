@@ -42,8 +42,8 @@ function devApi(env) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(loadEnv(mode, process.cwd(), ''))],
-  // morphkit is linked from ../morphkit: make it use Forma's React.
-  resolve: { dedupe: ['react', 'react-dom'] },
+  // morphkit is linked from ../morphkit: make it and @shivashirsath/assistant share Forma's React & Morphkit.
+  resolve: { dedupe: ['react', 'react-dom', '@shivashirsath/morphkit', '@shivashirsath/morphkit/react'] },
   build: {
     target: 'es2022',
     // morphkit relies on native light-dark(), @layer and @property: keep them unpolyfilled.
